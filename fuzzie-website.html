@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fuzzie — Autonomous AI Fuzzing by Pentest Labs AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #080b0d;
+    --bg2: #0d1117;
+    --bg3: #111820;
+    --accent: #00ff9c;
+    --accent2: #00c8e0;
+    --muted: #4a5568;
+    --muted2: #2d3748;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --red: #ff4757;
+    --border: rgba(0,255,156,0.12);
+    --glow: 0 0 30px rgba(0,255,156,0.15);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+  code, .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2.5rem;
+    background: rgba(8,11,13,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: .6rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; font-size: 1.1rem; color: var(--accent);
+    text-decoration: none; letter-spacing: .05em;
+  }
+  .nav-logo span { color: var(--text2); font-weight: 400; font-size: .85rem; }
+  .nav-links { display: flex; gap: 2rem; }
+  .nav-links a {
+    color: var(--text2); text-decoration: none; font-size: .88rem;
+    font-family: 'JetBrains Mono', monospace; letter-spacing: .04em;
+    transition: color .2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-cta {
+    background: var(--accent); color: #080b0d;
+    padding: .45rem 1.2rem; border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace; font-size: .82rem;
+    font-weight: 700; text-decoration: none; letter-spacing: .06em;
+    transition: all .2s;
+  }
+  .nav-cta:hover { background: #fff; box-shadow: var(--glow); }
+
+  /* HERO */
+  #hero {
+    min-height: 100vh;
+    display: grid; grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 7rem 2.5rem 4rem;
+    position: relative; overflow: hidden;
+    gap: 3rem;
+  }
+  .hero-bg {
+    position: absolute; inset: 0; overflow: hidden; z-index: 0;
+  }
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,156,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,156,.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+  }
+  .hero-glow {
+    position: absolute; width: 600px; height: 600px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,255,156,.08) 0%, transparent 70%);
+    top: 50%; left: 30%; transform: translate(-50%,-50%);
+    animation: pulse-glow 4s ease-in-out infinite;
+  }
+  @keyframes pulse-glow { 0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1);} 50%{opacity:1;transform:translate(-50%,-50%) scale(1.15);} }
+
+  .hero-content { position: relative; z-index: 1; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: .5rem;
+    background: rgba(0,255,156,.08); border: 1px solid var(--border);
+    padding: .35rem .9rem; border-radius: 20px; margin-bottom: 1.8rem;
+    font-family: 'JetBrains Mono', monospace; font-size: .75rem;
+    color: var(--accent); letter-spacing: .08em;
+  }
+  .hero-badge::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--accent); animation: blink 1.5s infinite; }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.2;} }
+
+  h1 {
+    font-size: clamp(2.2rem, 4.5vw, 3.8rem);
+    font-weight: 800; line-height: 1.1;
+    letter-spacing: -.02em; margin-bottom: 1.5rem;
+  }
+  h1 .accent { color: var(--accent); }
+  h1 .dim { color: var(--text2); }
+  .hero-sub {
+    font-size: 1.05rem; color: var(--text2); max-width: 520px;
+    line-height: 1.75; margin-bottom: 1rem;
+  }
+  .hero-desc {
+    font-size: .92rem; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    border-left: 2px solid var(--accent);
+    padding-left: 1rem; margin-bottom: 2.2rem;
+    line-height: 1.8; max-width: 480px;
+  }
+  .hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: .5rem;
+    background: var(--accent); color: #080b0d;
+    padding: .75rem 1.8rem; border-radius: 5px; font-weight: 700;
+    font-family: 'JetBrains Mono', monospace; font-size: .88rem;
+    text-decoration: none; letter-spacing: .04em;
+    transition: all .2s; box-shadow: 0 0 20px rgba(0,255,156,.3);
+  }
+  .btn-primary:hover { background: #fff; box-shadow: 0 0 40px rgba(0,255,156,.5); transform: translateY(-1px); }
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: .5rem;
+    border: 1px solid var(--border); color: var(--text);
+    padding: .75rem 1.8rem; border-radius: 5px; font-weight: 600;
+    font-family: 'JetBrains Mono', monospace; font-size: .88rem;
+    text-decoration: none; letter-spacing: .04em; background: transparent;
+    transition: all .2s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,255,156,.05); }
+
+  /* MASCOT SVG */
+  .hero-mascot { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; }
+  .mascot-wrap {
+    position: relative; width: 340px; height: 340px;
+    animation: float 5s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-18px);} }
+  .mascot-ring {
+    position: absolute; inset: -20px; border-radius: 50%;
+    border: 1px solid rgba(0,255,156,.2);
+    animation: spin-slow 20s linear infinite;
+  }
+  .mascot-ring::before {
+    content: ''; position: absolute; width: 10px; height: 10px;
+    border-radius: 50%; background: var(--accent);
+    top: 50%; left: -5px; transform: translateY(-50%);
+    box-shadow: 0 0 10px var(--accent);
+  }
+  @keyframes spin-slow { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+  .mascot-glow {
+    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    width: 200px; height: 30px; border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(0,255,156,.25), transparent 70%);
+    filter: blur(8px);
+  }
+
+  /* CONSOLE ANIMATION */
+  .console-wrap {
+    position: absolute; bottom: 3rem; right: 2.5rem; z-index: 2;
+    width: 360px;
+    background: rgba(13,17,23,.95); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,.6), var(--glow);
+  }
+  .console-header {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .5rem .8rem;
+    background: rgba(0,0,0,.4); border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-size: .7rem; color: var(--muted);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #febc2e; }
+  .dot-g { background: #28c840; }
+  .console-body { padding: .8rem; font-family: 'JetBrains Mono', monospace; font-size: .72rem; line-height: 1.9; }
+  .c-dim { color: var(--muted); }
+  .c-green { color: var(--accent); }
+  .c-red { color: var(--red); }
+  .c-cyan { color: var(--accent2); }
+  .c-yellow { color: #ffd666; }
+  .console-line { opacity: 0; animation: reveal .1s forwards; }
+  @keyframes reveal { to { opacity: 1; } }
+  .cursor { display: inline-block; width: 7px; height: 13px; background: var(--accent); animation: blink .8s step-end infinite; vertical-align: text-bottom; }
+
+  /* SECTIONS SHARED */
+  section { padding: 6rem 2.5rem; position: relative; }
+  .section-label {
+    font-family: 'JetBrains Mono', monospace; font-size: .75rem;
+    color: var(--accent); letter-spacing: .15em; text-transform: uppercase;
+    margin-bottom: .8rem;
+  }
+  h2 {
+    font-size: clamp(1.8rem, 3.5vw, 2.8rem); font-weight: 800;
+    letter-spacing: -.02em; line-height: 1.15; margin-bottom: 1.2rem;
+  }
+  .section-desc { color: var(--text2); font-size: 1rem; max-width: 580px; line-height: 1.75; }
+  .max-w { max-width: 1100px; margin: 0 auto; }
+
+  /* PROBLEM */
+  #problem { background: var(--bg2); }
+  .problem-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.2rem; margin-top: 3rem;
+  }
+  .problem-card {
+    background: var(--bg3); border: 1px solid var(--muted2);
+    border-radius: 8px; padding: 1.5rem;
+    transition: border-color .25s, transform .25s;
+  }
+  .problem-card:hover { border-color: rgba(255,71,87,.4); transform: translateY(-3px); }
+  .problem-card .icon { font-size: 1.6rem; margin-bottom: .8rem; }
+  .problem-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: .5rem; color: var(--text); }
+  .problem-card p { font-size: .86rem; color: var(--text2); line-height: 1.65; }
+
+  /* SOLUTION */
+  #solution { background: var(--bg); }
+  .solution-inner {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 4rem; align-items: center; margin-top: 3rem;
+  }
+  .solution-feature {
+    display: flex; gap: 1rem; padding: 1.2rem;
+    border-radius: 8px; border: 1px solid transparent;
+    transition: border-color .2s, background .2s;
+  }
+  .solution-feature:hover { border-color: var(--border); background: rgba(0,255,156,.03); }
+  .feat-icon {
+    flex-shrink: 0; width: 40px; height: 40px; border-radius: 8px;
+    background: rgba(0,255,156,.1); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+  }
+  .feat-text h4 { font-size: .95rem; font-weight: 700; margin-bottom: .3rem; }
+  .feat-text p { font-size: .84rem; color: var(--text2); line-height: 1.6; }
+  .solution-quote {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 10px; padding: 2rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .solution-quote p { color: var(--text2); font-size: .82rem; line-height: 2; margin-bottom: .5rem; }
+  .solution-quote .hl { color: var(--accent); font-weight: 700; }
+
+  /* ARCHITECTURE */
+  #architecture { background: var(--bg2); }
+  .arch-diagram {
+    margin-top: 3rem;
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+  }
+  .arch-node {
+    display: flex; align-items: center; gap: 1.2rem;
+    background: var(--bg3); border: 1px solid var(--muted2);
+    border-radius: 8px; padding: 1rem 1.6rem;
+    width: 100%; max-width: 560px;
+    cursor: default; transition: border-color .25s, box-shadow .25s;
+    position: relative;
+  }
+  .arch-node:hover { border-color: var(--accent); box-shadow: 0 0 20px rgba(0,255,156,.12); }
+  .arch-node:hover .arch-node-icon { background: rgba(0,255,156,.2); }
+  .arch-node-icon {
+    flex-shrink: 0; width: 42px; height: 42px; border-radius: 8px;
+    background: rgba(0,255,156,.08); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+    transition: background .25s;
+  }
+  .arch-node-text h4 { font-size: .95rem; font-weight: 700; color: var(--text); margin-bottom: .15rem; }
+  .arch-node-text p { font-size: .78rem; color: var(--text2); }
+  .arch-arrow {
+    width: 2px; height: 32px; background: linear-gradient(var(--accent), transparent);
+    position: relative; overflow: visible;
+  }
+  .arch-arrow::after {
+    content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    border-left: 5px solid transparent; border-right: 5px solid transparent;
+    border-top: 7px solid var(--accent);
+  }
+  .arch-packet {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); left: 50%; transform: translateX(-50%);
+    animation: travel 1.6s linear infinite;
+    box-shadow: 0 0 6px var(--accent);
+  }
+  @keyframes travel { 0%{top:-4px;opacity:0;} 20%{opacity:1;} 80%{opacity:1;} 100%{top:calc(100% + 4px);opacity:0;} }
+  .arch-badges {
+    display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 2.5rem; justify-content: center;
+  }
+  .arch-badge {
+    background: rgba(0,255,156,.07); border: 1px solid var(--border);
+    border-radius: 20px; padding: .3rem .9rem;
+    font-family: 'JetBrains Mono', monospace; font-size: .74rem; color: var(--accent);
+  }
+
+  /* REPORTING */
+  #reporting { background: var(--bg); }
+  .report-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-top: 3rem; align-items: start;
+  }
+  .report-card {
+    background: var(--bg3); border: 1px solid var(--muted2);
+    border-radius: 10px; padding: 1.8rem;
+  }
+  .report-card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 1rem; color: var(--accent); }
+  .report-item {
+    display: flex; align-items: flex-start; gap: .75rem;
+    padding: .7rem 0; border-bottom: 1px solid var(--muted2);
+  }
+  .report-item:last-child { border-bottom: none; }
+  .report-item .bullet { color: var(--accent); margin-top: .2rem; flex-shrink: 0; }
+  .report-item p { font-size: .86rem; color: var(--text2); line-height: 1.6; }
+  .report-mockup {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.5rem;
+    font-family: 'JetBrains Mono', monospace; font-size: .74rem;
+  }
+  .report-mockup .rm-header { color: var(--accent); font-weight: 700; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: .5rem; }
+  .rm-row { display: flex; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+  .rm-label { color: var(--muted); }
+  .rm-val { color: var(--text); }
+  .rm-val.critical { color: var(--red); }
+  .rm-val.medium { color: #ffd666; }
+  .rm-val.info { color: var(--accent2); }
+  .rm-block { background: rgba(0,0,0,.3); border-radius: 5px; padding: .7rem; margin-top: .8rem; color: var(--text2); line-height: 1.8; }
+  .rm-tag { display: inline-block; background: rgba(255,71,87,.15); color: var(--red); border-radius: 3px; padding: .1rem .4rem; font-size: .7rem; }
+
+  /* DEMO */
+  #demo {
+    background: radial-gradient(ellipse 80% 60% at 50% 50%, rgba(0,255,156,.06), transparent 70%), var(--bg2);
+    text-align: center;
+  }
+  .demo-inner { max-width: 680px; margin: 0 auto; }
+  .demo-steps {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 3rem 0;
+    text-align: left;
+  }
+  .demo-step {
+    background: var(--bg3); border: 1px solid var(--muted2);
+    border-radius: 8px; padding: 1.2rem;
+    transition: border-color .2s;
+  }
+  .demo-step:hover { border-color: var(--accent); }
+  .step-num { font-family: 'JetBrains Mono', monospace; font-size: .75rem; color: var(--accent); margin-bottom: .5rem; }
+  .demo-step p { font-size: .82rem; color: var(--text2); line-height: 1.6; }
+  .demo-mascot-inline { margin: 1.5rem auto; }
+  .btn-tg {
+    display: inline-flex; align-items: center; gap: .6rem;
+    background: linear-gradient(135deg, #229ED9, #1d8fbe);
+    color: #fff; padding: .9rem 2.5rem; border-radius: 6px;
+    font-weight: 700; font-family: 'JetBrains Mono', monospace; font-size: .95rem;
+    text-decoration: none; letter-spacing: .04em; transition: all .2s;
+    box-shadow: 0 8px 25px rgba(34,158,217,.3);
+  }
+  .btn-tg:hover { transform: translateY(-2px); box-shadow: 0 12px 35px rgba(34,158,217,.45); }
+
+  /* INTEGRATIONS */
+  #integrations { background: var(--bg); }
+  .int-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-top: 3rem; }
+  .int-card {
+    background: var(--bg3); border: 1px solid var(--muted2);
+    border-radius: 8px; padding: 1.5rem 1rem; text-align: center;
+    transition: all .25s;
+  }
+  .int-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: var(--glow); }
+  .int-card .int-icon { font-size: 2rem; margin-bottom: .6rem; }
+  .int-card h4 { font-size: .9rem; font-weight: 700; }
+  .int-card p { font-size: .78rem; color: var(--text2); margin-top: .3rem; }
+
+  /* COST */
+  #cost { background: var(--bg2); }
+  .cost-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 3rem; }
+  .cost-card {
+    background: var(--bg3); border-radius: 10px; padding: 2rem;
+    border: 1px solid var(--muted2);
+  }
+  .cost-card.highlight { border-color: var(--accent); box-shadow: var(--glow); background: rgba(0,255,156,.04); }
+  .cost-card-header { display: flex; align-items: center; gap: .8rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--muted2); }
+  .cost-card-header h3 { font-size: 1.1rem; font-weight: 700; }
+  .cost-label { font-family: 'JetBrains Mono', monospace; font-size: .7rem; letter-spacing: .1em; }
+  .cost-label.old { color: var(--red); }
+  .cost-label.new { color: var(--accent); }
+  .cost-item { display: flex; align-items: center; gap: .8rem; padding: .55rem 0; }
+  .cost-item .ci-icon { font-size: 1rem; }
+  .cost-item p { font-size: .88rem; color: var(--text2); }
+  .cost-tagline {
+    text-align: center; margin-top: 2.5rem;
+    font-family: 'JetBrains Mono', monospace; font-size: 1.3rem;
+    color: var(--accent); letter-spacing: .04em;
+  }
+
+  /* TEAM */
+  #team { background: var(--bg); }
+  .team-desc { color: var(--text2); max-width: 600px; line-height: 1.75; margin-bottom: 2.5rem; }
+
+  /* CONTACT */
+  #contact { background: var(--bg2); }
+  .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2.5rem; max-width: 680px; }
+  .contact-card {
+    background: var(--bg3); border: 1px solid var(--muted2);
+    border-radius: 10px; padding: 1.8rem; transition: border-color .2s;
+  }
+  .contact-card:hover { border-color: var(--accent); }
+  .contact-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 1rem; color: var(--accent); }
+  .contact-row { display: flex; align-items: center; gap: .6rem; padding: .4rem 0; }
+  .contact-row .ci { font-size: .85rem; width: 16px; }
+  .contact-row a, .contact-row span {
+    font-family: 'JetBrains Mono', monospace; font-size: .8rem; color: var(--text2);
+    text-decoration: none; transition: color .2s;
+  }
+  .contact-row a:hover { color: var(--accent); }
+
+  /* FOOTER */
+  footer {
+    background: var(--bg); border-top: 1px solid var(--border);
+    padding: 2.5rem 2.5rem; display: flex; align-items: center;
+    justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+  }
+  .footer-brand h4 {
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    color: var(--accent); font-size: 1rem; letter-spacing: .05em;
+  }
+  .footer-brand p { font-size: .8rem; color: var(--muted); margin-top: .2rem; }
+  .footer-copy { font-family: 'JetBrains Mono', monospace; font-size: .72rem; color: var(--muted); }
+
+  /* FLOATING PACKETS BG */
+  .packets-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .35; }
+
+  /* RESPONSIVE */
+  @media(max-width: 768px) {
+    #hero { grid-template-columns: 1fr; padding-top: 6rem; }
+    .hero-mascot { display: none; }
+    .console-wrap { display: none; }
+    .solution-inner, .report-grid, .cost-grid, .contact-grid { grid-template-columns: 1fr; }
+    .demo-steps { grid-template-columns: 1fr 1fr; }
+    nav { padding: 1rem 1.2rem; }
+    .nav-links { display: none; }
+    section { padding: 4rem 1.2rem; }
+  }
+
+  /* FADE IN ON SCROLL */
+  .fade-up { opacity: 0; transform: translateY(30px); transition: opacity .6s, transform .6s; }
+  .fade-up.visible { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<!-- FLOATING PACKETS CANVAS -->
+<canvas class="packets-canvas" id="packetsCanvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <a href="#hero" class="nav-logo">
+    🐾 Pentest Labs AI <span>/ Fuzzie</span>
+  </a>
+  <div class="nav-links">
+    <a href="#problem">Problem</a>
+    <a href="#solution">Solution</a>
+    <a href="#architecture">How It Works</a>
+    <a href="#demo">Demo</a>
+    <a href="#contact">Contact</a>
+  </div>
+  <a href="https://t.me/fuzzie_bits_bot" target="_blank" class="nav-cta">▶ Try Demo</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg">
+    <div class="hero-grid"></div>
+    <div class="hero-glow"></div>
+  </div>
+  <div class="hero-content fade-up">
+    <div class="hero-badge">EXPERIMENTAL RESEARCH BUILD · v0.1</div>
+    <h1>Autonomous AI <span class="accent">fuzzing agents</span><br/>for <span class="dim">Wi-Fi protocol</span> security</h1>
+    <p class="hero-sub">Fuzzie is an experimental agentic fuzzing platform developed by Pentest Labs AI. It helps security teams continuously test Wi-Fi (802.11) implementations without requiring deep protocol expertise.</p>
+    <p class="hero-desc">Security testing for hardware and IoT devices is often expensive, manual, and limited by human bandwidth. Fuzzie introduces autonomous fuzzing agents that decide what to test, run continuously, and generate security insights.</p>
+    <div class="hero-btns">
+      <a href="https://t.me/fuzzie_bits_bot" target="_blank" class="btn-primary">▶ Try the Demo</a>
+      <a href="#architecture" class="btn-secondary">Learn How It Works ↓</a>
+    </div>
+  </div>
+
+  <div class="hero-mascot fade-up">
+    <div class="mascot-wrap">
+      <div class="mascot-ring"></div>
+      <!-- FUZZIE THE RED PANDA MASCOT (SVG) -->
+      <svg viewBox="0 0 300 300" fill="none" xmlns="http://www.w3.org/2000/svg" width="300" height="300">
+        <!-- Tail (fluffy, behind body) -->
+        <ellipse cx="80" cy="225" rx="48" ry="18" fill="#c0392b" transform="rotate(-30 80 225)"/>
+        <ellipse cx="78" cy="222" rx="43" ry="14" fill="#e74c3c" transform="rotate(-30 78 222)"/>
+        <!-- Tail rings -->
+        <ellipse cx="95" cy="215" rx="10" ry="5" fill="#c0392b" transform="rotate(-30 95 215)" opacity=".6"/>
+        <ellipse cx="108" cy="207" rx="10" ry="5" fill="#7f1d1d" transform="rotate(-30 108 207)" opacity=".5"/>
+        <!-- Hoodie body -->
+        <ellipse cx="150" cy="210" rx="72" ry="65" fill="#1a1a2e"/>
+        <ellipse cx="150" cy="205" rx="68" ry="60" fill="#16213e"/>
+        <!-- Hoodie pocket -->
+        <rect x="120" y="230" width="60" height="24" rx="6" fill="#0a0a1a" opacity=".7"/>
+        <!-- Hoodie string left -->
+        <path d="M138 165 Q128 185 130 200" stroke="#0a0a1a" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <!-- Hoodie string right -->
+        <path d="M162 165 Q172 185 170 200" stroke="#0a0a1a" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <!-- Hoodie hood -->
+        <ellipse cx="150" cy="145" rx="75" ry="60" fill="#1a1a2e"/>
+        <!-- Body fur (red panda base) -->
+        <ellipse cx="150" cy="175" rx="65" ry="55" fill="#e74c3c"/>
+        <!-- Belly fur (lighter) -->
+        <ellipse cx="150" cy="185" rx="38" ry="38" fill="#f39c12" opacity=".5"/>
+        <!-- Head base -->
+        <circle cx="150" cy="130" r="72" fill="#e74c3c"/>
+        <!-- Ear fur (fluffy) -->
+        <!-- Left ear -->
+        <ellipse cx="88" cy="72" rx="26" ry="30" fill="#c0392b"/>
+        <ellipse cx="90" cy="74" rx="18" ry="22" fill="#e74c3c"/>
+        <ellipse cx="90" cy="75" rx="9" ry="12" fill="#e8d5b7" opacity=".6"/>
+        <!-- Right ear -->
+        <ellipse cx="212" cy="72" rx="26" ry="30" fill="#c0392b"/>
+        <ellipse cx="210" cy="74" rx="18" ry="22" fill="#e74c3c"/>
+        <ellipse cx="210" cy="75" rx="9" ry="12" fill="#e8d5b7" opacity=".6"/>
+        <!-- Fluffy head fur sides -->
+        <ellipse cx="88" cy="115" rx="22" ry="40" fill="#c0392b" opacity=".8"/>
+        <ellipse cx="212" cy="115" rx="22" ry="40" fill="#c0392b" opacity=".8"/>
+        <!-- Face base (lighter) -->
+        <ellipse cx="150" cy="138" rx="56" ry="52" fill="#f4a261"/>
+        <!-- Facial dark marking left -->
+        <ellipse cx="113" cy="122" rx="22" ry="18" fill="#7f1d1d" opacity=".55"/>
+        <!-- Facial dark marking right -->
+        <ellipse cx="187" cy="122" rx="22" ry="18" fill="#7f1d1d" opacity=".55"/>
+        <!-- White inner face -->
+        <ellipse cx="150" cy="140" rx="40" ry="38" fill="#fde8c8"/>
+        <!-- HACKER GLASSES -->
+        <!-- glasses frame -->
+        <rect x="106" y="116" width="36" height="24" rx="7" fill="none" stroke="#00ff9c" stroke-width="2.5"/>
+        <rect x="158" y="116" width="36" height="24" rx="7" fill="none" stroke="#00ff9c" stroke-width="2.5"/>
+        <line x1="142" y1="128" x2="158" y2="128" stroke="#00ff9c" stroke-width="2.5"/>
+        <!-- glasses lens tint -->
+        <rect x="107" y="117" width="34" height="22" rx="6" fill="#00ff9c" opacity=".1"/>
+        <rect x="159" y="117" width="34" height="22" rx="6" fill="#00ff9c" opacity=".1"/>
+        <!-- glasses glint -->
+        <line x1="111" y1="120" x2="116" y2="125" stroke="white" stroke-width="1.5" opacity=".6" stroke-linecap="round"/>
+        <line x1="163" y1="120" x2="168" y2="125" stroke="white" stroke-width="1.5" opacity=".6" stroke-linecap="round"/>
+        <!-- Eyes (behind glasses) -->
+        <circle cx="124" cy="128" r="8" fill="#1a1a2e"/>
+        <circle cx="176" cy="128" r="8" fill="#1a1a2e"/>
+        <circle cx="126" cy="126" r="2.5" fill="white"/>
+        <circle cx="178" cy="126" r="2.5" fill="white"/>
+        <circle cx="125" cy="129" r="1" fill="#00ff9c" opacity=".8"/>
+        <circle cx="177" cy="129" r="1" fill="#00ff9c" opacity=".8"/>
+        <!-- Nose -->
+        <ellipse cx="150" cy="150" rx="7" ry="5" fill="#7f1d1d"/>
+        <!-- Nostrils -->
+        <circle cx="147" cy="151" r="1.5" fill="#5a0f0f"/>
+        <circle cx="153" cy="151" r="1.5" fill="#5a0f0f"/>
+        <!-- Mouth (mischievous smile) -->
+        <path d="M138 160 Q150 172 162 160" stroke="#7f1d1d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <!-- Whiskers -->
+        <line x1="100" y1="155" x2="138" y2="158" stroke="#c0392b" stroke-width="1.5" opacity=".7"/>
+        <line x1="100" y1="162" x2="138" y2="162" stroke="#c0392b" stroke-width="1.5" opacity=".7"/>
+        <line x1="162" y1="158" x2="200" y2="155" stroke="#c0392b" stroke-width="1.5" opacity=".7"/>
+        <line x1="162" y1="162" x2="200" y2="162" stroke="#c0392b" stroke-width="1.5" opacity=".7"/>
+        <!-- Small paws -->
+        <ellipse cx="95" cy="255" rx="22" ry="14" fill="#e74c3c"/>
+        <ellipse cx="205" cy="255" rx="22" ry="14" fill="#e74c3c"/>
+        <!-- Paw fingers -->
+        <circle cx="84" cy="249" r="5" fill="#c0392b"/>
+        <circle cx="95" cy="247" r="5" fill="#c0392b"/>
+        <circle cx="106" cy="249" r="5" fill="#c0392b"/>
+        <circle cx="194" cy="249" r="5" fill="#c0392b"/>
+        <circle cx="205" cy="247" r="5" fill="#c0392b"/>
+        <circle cx="216" cy="249" r="5" fill="#c0392b"/>
+        <!-- Terminal on paw / laptop badge -->
+        <rect x="117" y="235" width="66" height="18" rx="4" fill="#080b0d" opacity=".9"/>
+        <text x="124" y="248" font-family="JetBrains Mono" font-size="7" fill="#00ff9c">$ fuzz --auto</text>
+        <!-- Status dot -->
+        <circle cx="276" cy="130" r="5" fill="#00ff9c">
+          <animate attributeName="opacity" values="1;0.2;1" dur="1.5s" repeatCount="indefinite"/>
+        </circle>
+        <!-- Antenna / vibe indicator -->
+        <line x1="150" y1="58" x2="150" y2="38" stroke="#00ff9c" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="150" cy="33" r="5" fill="none" stroke="#00ff9c" stroke-width="2" opacity=".7">
+          <animate attributeName="r" values="5;10;5" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values=".7;0;.7" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="150" cy="33" r="3" fill="#00ff9c"/>
+      </svg>
+      <div class="mascot-glow"></div>
+    </div>
+  </div>
+
+  <!-- CONSOLE ANIMATION -->
+  <div class="console-wrap" id="fuzzConsole">
+    <div class="console-header">
+      <div class="dot dot-r"></div>
+      <div class="dot dot-y"></div>
+      <div class="dot dot-g"></div>
+      <span style="margin-left:.4rem">fuzzie@agent:~</span>
+    </div>
+    <div class="console-body" id="consoleOutput"></div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <div class="max-w">
+    <p class="section-label fade-up">// the problem</p>
+    <h2 class="fade-up">Why Protocol Security<br/>Testing Is Hard</h2>
+    <p class="section-desc fade-up">Hardware vendors often face a gap between how often vulnerabilities are introduced and how rarely security testing actually happens.</p>
+    <div class="problem-grid">
+      <div class="problem-card fade-up">
+        <div class="icon">🔍</div>
+        <h3>Periodic, Not Continuous</h3>
+        <p>Security audits happen in short windows. Between audits, new firmware ships with untested changes and unverified protocol behavior.</p>
+      </div>
+      <div class="problem-card fade-up">
+        <div class="icon">🧠</div>
+        <h3>Expertise Bottleneck</h3>
+        <p>Protocol fuzzing requires deep expertise in 802.11 frame structures, state machines, and edge-case behaviors. This knowledge is scarce and expensive.</p>
+      </div>
+      <div class="problem-card fade-up">
+        <div class="icon">💸</div>
+        <h3>High Consulting Costs</h3>
+        <p>Outsourced penetration testing for hardware devices is expensive, especially for small teams and IoT vendors without dedicated security budgets.</p>
+      </div>
+      <div class="problem-card fade-up">
+        <div class="icon">🕳️</div>
+        <h3>Gaps Between Tests</h3>
+        <p>Vulnerabilities introduced after the last audit go undetected until the next engagement — which could be months or years away.</p>
+      </div>
+      <div class="problem-card fade-up">
+        <div class="icon">⚙️</div>
+        <h3>Complex Tooling</h3>
+        <p>Existing fuzzing frameworks require significant manual configuration. Most teams lack the tooling infrastructure to automate protocol testing effectively.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SOLUTION -->
+<section id="solution">
+  <div class="max-w">
+    <p class="section-label fade-up">// the solution</p>
+    <h2 class="fade-up">Meet <span style="color:var(--accent)">Fuzzie</span></h2>
+    <p class="section-desc fade-up">Fuzzie introduces agentic fuzzing — a system where AI agents decide how to test protocol implementations and execute fuzzing campaigns automatically.</p>
+    <div class="solution-inner">
+      <div>
+        <div class="solution-feature fade-up">
+          <div class="feat-icon">🤖</div>
+          <div class="feat-text">
+            <h4>Agentic Decision-Making</h4>
+            <p>The AI agent determines which protocol frames to fuzz, how aggressive the campaign should be, and which edge cases to explore — without manual configuration.</p>
+          </div>
+        </div>
+        <div class="solution-feature fade-up">
+          <div class="feat-icon">♾️</div>
+          <div class="feat-text">
+            <h4>Continuous Operation</h4>
+            <p>Fuzzie runs continuously without human intervention. Once deployed, it operates around the clock finding issues your periodic audits would miss.</p>
+          </div>
+        </div>
+        <div class="solution-feature fade-up">
+          <div class="feat-icon">🌐</div>
+          <div class="feat-text">
+            <h4>802.11 Protocol Specialization</h4>
+            <p>Purpose-built for Wi-Fi protocol testing with deep understanding of management frames, authentication flows, and deauthentication attacks.</p>
+          </div>
+        </div>
+        <div class="solution-feature fade-up">
+          <div class="feat-icon">📊</div>
+          <div class="feat-text">
+            <h4>AI-Generated Reports</h4>
+            <p>Crash logs are automatically analyzed and transformed into structured vulnerability summaries ready for engineering teams.</p>
+          </div>
+        </div>
+      </div>
+      <div class="solution-quote fade-up">
+        <p><span class="c-dim mono">$ fuzzie describe --target</span></p>
+        <p><span class="hl">"Test the WPA2 handshake implementation<br/>on TP-Link Tapo C200"</span></p>
+        <br/>
+        <p><span class="c-dim mono">[boss-agent] Planning campaign...</span></p>
+        <p><span style="color:var(--accent2)" class="mono">[gemini] Identified 7 attack surfaces</span></p>
+        <p><span class="c-dim mono">[decision] Escalating to EAPOL fuzzing</span></p>
+        <p><span style="color:var(--accent)" class="mono">[agent-1] Sending mutated frames...</span></p>
+        <p><span style="color:var(--accent)" class="mono">[agent-2] Frame injection active</span></p>
+        <p><span style="color:#ffd666" class="mono">[crash-log] Unexpected disconnect @ frame #847</span></p>
+        <p><span style="color:var(--red)" class="mono">[ALERT] Potential DoS vector identified ⚠</span></p>
+        <br/>
+        <p class="c-dim mono" style="font-size:.7rem">— If you know what to test, you can test it.<br/>— If you don't know how, the AI will decide.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <div class="max-w">
+    <p class="section-label fade-up">// system design</p>
+    <h2 class="fade-up">How It Works</h2>
+    <p class="section-desc fade-up">A multi-agent pipeline orchestrated by an LLM reasoning engine. Each layer handles a distinct concern — from user intent to vulnerability reporting.</p>
+    <div class="arch-diagram fade-up">
+      <div class="arch-node">
+        <div class="arch-node-icon">💬</div>
+        <div class="arch-node-text">
+          <h4>User Interface</h4>
+          <p>Telegram bot today — integrates with Slack, Teams, CLI, or internal APIs</p>
+        </div>
+      </div>
+      <div class="arch-arrow"><div class="arch-packet"></div></div>
+      <div class="arch-node">
+        <div class="arch-node-icon">👑</div>
+        <div class="arch-node-text">
+          <h4>Boss Agent (Orchestrator)</h4>
+          <p>Receives the testing objective and decomposes it into sub-tasks for fuzzing agents</p>
+        </div>
+      </div>
+      <div class="arch-arrow"><div class="arch-packet" style="animation-delay:.4s"></div></div>
+      <div class="arch-node">
+        <div class="arch-node-icon">🧠</div>
+        <div class="arch-node-text">
+          <h4>Gemini LLM Reasoning Engine</h4>
+          <p>Provides protocol knowledge, attack surface analysis, and mutation strategy decisions</p>
+        </div>
+      </div>
+      <div class="arch-arrow"><div class="arch-packet" style="animation-delay:.8s"></div></div>
+      <div class="arch-node">
+        <div class="arch-node-icon">⚡</div>
+        <div class="arch-node-text">
+          <h4>Decision Engine</h4>
+          <p>Determines frame targets, mutation intensity, and escalation paths based on crash feedback</p>
+        </div>
+      </div>
+      <div class="arch-arrow"><div class="arch-packet" style="animation-delay:1.2s"></div></div>
+      <div class="arch-node">
+        <div class="arch-node-icon">🤖</div>
+        <div class="arch-node-text">
+          <h4>Fuzzing Agents (multiple nodes)</h4>
+          <p>Horizontally scalable agents that execute mutation campaigns in parallel against target hardware</p>
+        </div>
+      </div>
+      <div class="arch-arrow"><div class="arch-packet" style="animation-delay:1.6s"></div></div>
+      <div class="arch-node">
+        <div class="arch-node-icon">💥</div>
+        <div class="arch-node-text">
+          <h4>Crash Logs</h4>
+          <p>Structured crash records with frame context, sequence number, and device state captured automatically</p>
+        </div>
+      </div>
+      <div class="arch-arrow"><div class="arch-packet" style="animation-delay:2s"></div></div>
+      <div class="arch-node">
+        <div class="arch-node-icon">📝</div>
+        <div class="arch-node-text">
+          <h4>Reporting Agent</h4>
+          <p>Analyzes crash logs against CVE database using RAG to generate structured vulnerability summaries</p>
+        </div>
+      </div>
+      <div class="arch-arrow"><div class="arch-packet" style="animation-delay:2.4s"></div></div>
+      <div class="arch-node">
+        <div class="arch-node-icon">📋</div>
+        <div class="arch-node-text">
+          <h4>Automated Vulnerability Report</h4>
+          <p>PDF-ready security report with attack description, affected frames, impact assessment, and CVE references</p>
+        </div>
+      </div>
+    </div>
+    <div class="arch-badges fade-up">
+      <span class="arch-badge">Multi-Agent System</span>
+      <span class="arch-badge">Horizontal Scalability</span>
+      <span class="arch-badge">LLM-Driven Decisions</span>
+      <span class="arch-badge">Auto Crash Analysis</span>
+      <span class="arch-badge">802.11 Protocol</span>
+      <span class="arch-badge">Gemini Reasoning</span>
+    </div>
+  </div>
+</section>
+
+<!-- REPORTING ENGINE -->
+<section id="reporting">
+  <div class="max-w">
+    <p class="section-label fade-up">// future capability</p>
+    <h2 class="fade-up">AI-Generated Security Reports</h2>
+    <p class="section-desc fade-up">When crashes are discovered, a reporting agent analyzes the results using RAG over a curated 802.11 CVE database to produce structured vulnerability reports.</p>
+    <div class="report-grid">
+      <div>
+        <div class="report-card fade-up">
+          <h3>Report Contents</h3>
+          <div class="report-item"><span class="bullet">▸</span><p><strong>Attack Description</strong> — Natural language summary of the discovered crash vector and exploitation pathway</p></div>
+          <div class="report-item"><span class="bullet">▸</span><p><strong>Affected Protocol Frames</strong> — Specific 802.11 frame types involved in the crash sequence</p></div>
+          <div class="report-item"><span class="bullet">▸</span><p><strong>Security Impact Assessment</strong> — CVSS-style severity with DoS, auth bypass, or data leak classification</p></div>
+          <div class="report-item"><span class="bullet">▸</span><p><strong>CVE Cross-Reference</strong> — Matched against known 802.11 vulnerabilities via RAG retrieval</p></div>
+          <div class="report-item"><span class="bullet">▸</span><p><strong>PDF Export</strong> — Structured report suitable for engineering teams and security auditors</p></div>
+        </div>
+      </div>
+      <div class="report-mockup fade-up">
+        <div class="rm-header">📋 FUZZIE VULNERABILITY REPORT · DRAFT</div>
+        <div class="rm-row"><span class="rm-label">Target</span><span class="rm-val">TP-Link Tapo C200</span></div>
+        <div class="rm-row"><span class="rm-label">Protocol</span><span class="rm-val">IEEE 802.11 WPA2</span></div>
+        <div class="rm-row"><span class="rm-label">Severity</span><span class="rm-val critical">CRITICAL</span></div>
+        <div class="rm-row"><span class="rm-label">CVE Match</span><span class="rm-val medium">CVE-2021-XXXX</span></div>
+        <div class="rm-row"><span class="rm-label">Frame Type</span><span class="rm-val">EAPOL / Deauth</span></div>
+        <div class="rm-row"><span class="rm-label">Crash Frame</span><span class="rm-val info">#847 / seq 0x1a3f</span></div>
+        <div class="rm-block">
+          <span class="rm-tag">FINDING</span> Device unexpectedly disconnects all associated clients upon receipt of mutated deauthentication frame with malformed reason code field. Potential DoS vector affecting all Wi-Fi clients in range.
+        </div>
+        <div class="rm-block" style="margin-top:.5rem; color: var(--accent); opacity:.7">
+          RAG · 802.11 CVE DB · Auto-analyzed · PDF ready
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section id="demo">
+  <div class="max-w demo-inner">
+    <p class="section-label fade-up">// live demo</p>
+    <h2 class="fade-up">Try Fuzzie</h2>
+    <p class="section-desc fade-up" style="margin:0 auto 0 auto; text-align:center;">Start a fuzzing campaign in under a minute through our Telegram interface. No setup required.</p>
+    <div class="demo-steps">
+      <div class="demo-step fade-up">
+        <div class="step-num">01 /</div>
+        <p>Send a message describing what you want to test — target device, protocol, or attack surface.</p>
+      </div>
+      <div class="demo-step fade-up">
+        <div class="step-num">02 /</div>
+        <p>The AI agent asks clarifying questions if needed to narrow the campaign scope.</p>
+      </div>
+      <div class="demo-step fade-up">
+        <div class="step-num">03 /</div>
+        <p>Fuzzie decides which Wi-Fi frames to target and configures the mutation strategy.</p>
+      </div>
+      <div class="demo-step fade-up">
+        <div class="step-num">04 /</div>
+        <p>The fuzzing engine launches automatically. Crashes are logged and surfaced in real time.</p>
+      </div>
+    </div>
+
+    <!-- FUZZIE MASCOT SMALL -->
+    <div class="demo-mascot-inline fade-up">
+      <svg viewBox="0 0 160 120" fill="none" xmlns="http://www.w3.org/2000/svg" width="120" height="90">
+        <ellipse cx="80" cy="100" rx="38" ry="28" fill="#1a1a2e"/>
+        <circle cx="80" cy="65" r="42" fill="#e74c3c"/>
+        <ellipse cx="57" cy="42" rx="14" ry="18" fill="#c0392b"/>
+        <ellipse cx="103" cy="42" rx="14" ry="18" fill="#c0392b"/>
+        <ellipse cx="80" cy="72" rx="30" ry="28" fill="#f4a261"/>
+        <ellipse cx="62" cy="62" rx="12" ry="10" fill="#7f1d1d" opacity=".5"/>
+        <ellipse cx="98" cy="62" rx="12" ry="10" fill="#7f1d1d" opacity=".5"/>
+        <ellipse cx="80" cy="72" rx="22" ry="20" fill="#fde8c8"/>
+        <rect x="56" y="58" width="20" height="14" rx="4" fill="none" stroke="#00ff9c" stroke-width="1.8"/>
+        <rect x="84" y="58" width="20" height="14" rx="4" fill="none" stroke="#00ff9c" stroke-width="1.8"/>
+        <line x1="76" y1="65" x2="84" y2="65" stroke="#00ff9c" stroke-width="1.8"/>
+        <circle cx="66" cy="65" r="4" fill="#1a1a2e"/>
+        <circle cx="94" cy="65" r="4" fill="#1a1a2e"/>
+        <circle cx="67" cy="64" r="1.5" fill="white"/>
+        <circle cx="95" cy="64" r="1.5" fill="white"/>
+        <ellipse cx="80" cy="82" rx="4" ry="3" fill="#7f1d1d"/>
+        <path d="M73 90 Q80 96 87 90" stroke="#7f1d1d" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <a href="https://t.me/fuzzie_bits_bot" target="_blank" class="btn-tg fade-up">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+      Launch Telegram Demo
+    </a>
+  </div>
+</section>
+
+<!-- INTEGRATIONS -->
+<section id="integrations">
+  <div class="max-w">
+    <p class="section-label fade-up">// designed to integrate</p>
+    <h2 class="fade-up">Designed To Integrate Anywhere</h2>
+    <p class="section-desc fade-up">The current demo uses Telegram, but the architecture is interface-agnostic. Organizations can integrate Fuzzie into whichever platform their security teams already use.</p>
+    <div class="int-grid">
+      <div class="int-card fade-up">
+        <div class="int-icon">✈️</div>
+        <h4>Telegram</h4>
+        <p>Live today</p>
+      </div>
+      <div class="int-card fade-up">
+        <div class="int-icon">💬</div>
+        <h4>Slack</h4>
+        <p>Planned</p>
+      </div>
+      <div class="int-card fade-up">
+        <div class="int-icon">🏢</div>
+        <h4>Microsoft Teams</h4>
+        <p>Planned</p>
+      </div>
+      <div class="int-card fade-up">
+        <div class="int-icon">📧</div>
+        <h4>Email</h4>
+        <p>Planned</p>
+      </div>
+      <div class="int-card fade-up">
+        <div class="int-icon">⌨️</div>
+        <h4>CLI Tools</h4>
+        <p>Planned</p>
+      </div>
+      <div class="int-card fade-up">
+        <div class="int-icon">🔗</div>
+        <h4>Internal APIs</h4>
+        <p>Planned</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COST COMPARISON -->
+<section id="cost">
+  <div class="max-w">
+    <p class="section-label fade-up">// why it matters</p>
+    <h2 class="fade-up">Continuous Security Testing</h2>
+    <p class="section-desc fade-up">Replace periodic, expensive audits with self-hosted continuous fuzzing that runs indefinitely on your own infrastructure.</p>
+    <div class="cost-grid">
+      <div class="cost-card fade-up">
+        <div class="cost-card-header">
+          <span style="font-size:1.5rem">📅</span>
+          <div>
+            <h3>Traditional Testing</h3>
+            <span class="cost-label old">STATUS QUO</span>
+          </div>
+        </div>
+        <div class="cost-item"><span class="ci-icon">❌</span><p>Periodic security audits — once or twice a year</p></div>
+        <div class="cost-item"><span class="ci-icon">❌</span><p>High consulting costs per engagement</p></div>
+        <div class="cost-item"><span class="ci-icon">❌</span><p>Manual tooling setup for every campaign</p></div>
+        <div class="cost-item"><span class="ci-icon">❌</span><p>Limited testing windows — human bandwidth bottleneck</p></div>
+        <div class="cost-item"><span class="ci-icon">❌</span><p>Gaps between audits leave firmware unverified</p></div>
+      </div>
+      <div class="cost-card highlight fade-up">
+        <div class="cost-card-header">
+          <span style="font-size:1.5rem">🐾</span>
+          <div>
+            <h3>With Fuzzie</h3>
+            <span class="cost-label new">AUTONOMOUS</span>
+          </div>
+        </div>
+        <div class="cost-item"><span class="ci-icon">✅</span><p>Self-hosted infrastructure — your hardware, your control</p></div>
+        <div class="cost-item"><span class="ci-icon">✅</span><p>Continuous fuzzing — runs 24/7 without intervention</p></div>
+        <div class="cost-item"><span class="ci-icon">✅</span><p>AI-guided testing — no manual protocol expertise needed</p></div>
+        <div class="cost-item"><span class="ci-icon">✅</span><p>Unlimited campaigns — no per-engagement billing</p></div>
+        <div class="cost-item"><span class="ci-icon">✅</span><p>Automated reports surfaced as vulnerabilities are found</p></div>
+      </div>
+    </div>
+    <div class="cost-tagline fade-up">$ pay_once && fuzz --forever</div>
+  </div>
+</section>
+
+<!-- TEAM -->
+<section id="team">
+  <div class="max-w">
+    <p class="section-label fade-up">// origin</p>
+    <h2 class="fade-up">Built at the BITS Pilani<br/>Penetration Testing Lab</h2>
+    <p class="team-desc fade-up">Pentest Labs AI began as a research initiative within the BITS Pilani Penetration Testing Lab (WILP Division). Our goal is to explore how AI systems can augment penetration testing workflows and make advanced security testing accessible to more teams.</p>
+    <p class="team-desc fade-up">Fuzzie is our first step toward autonomous penetration testing agents — a proof-of-concept that agentic AI can meaningfully lower the barrier to protocol-level security research.</p>
+    <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top:1.5rem;" class="fade-up">
+      <span class="arch-badge">BITS Pilani WILP</span>
+      <span class="arch-badge">Security Research</span>
+      <span class="arch-badge">802.11 Protocol</span>
+      <span class="arch-badge">Agentic AI</span>
+      <span class="arch-badge">Open Research</span>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="max-w">
+    <p class="section-label fade-up">// get in touch</p>
+    <h2 class="fade-up">Contact Us</h2>
+    <p class="section-desc fade-up">Interested in our research, collaboration, or deploying Fuzzie for your team? Reach out directly.</p>
+    <div class="contact-grid">
+      <div class="contact-card fade-up">
+        <h3>Aryan Thakur</h3>
+        <div class="contact-row"><span class="ci">📞</span><span>9867541809</span></div>
+        <div class="contact-row"><span class="ci">✉️</span><a href="mailto:aryan@pentestlabs.ai">aryan@pentestlabs.ai</a></div>
+      </div>
+      <div class="contact-card fade-up">
+        <h3>Aditya Bansal</h3>
+        <div class="contact-row"><span class="ci">📞</span><span>6376295171</span></div>
+        <div class="contact-row"><span class="ci">✉️</span><a href="mailto:aditya@pentestlabs.ai">aditya@pentestlabs.ai</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">
+    <div style="display:flex;align-items:center;gap:.8rem;">
+      <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" width="44" height="44">
+        <circle cx="40" cy="40" r="38" fill="#0d1117" stroke="rgba(0,255,156,.2)" stroke-width="1"/>
+        <circle cx="40" cy="36" r="20" fill="#e74c3c"/>
+        <ellipse cx="40" cy="44" rx="14" ry="12" fill="#f4a261"/>
+        <ellipse cx="40" cy="44" rx="9" ry="8" fill="#fde8c8"/>
+        <rect x="31" y="37" width="9" height="7" rx="2" fill="none" stroke="#00ff9c" stroke-width="1.2"/>
+        <rect x="40" y="37" width="9" height="7" rx="2" fill="none" stroke="#00ff9c" stroke-width="1.2"/>
+        <line x1="40" y1="40.5" x2="40" y2="40.5" stroke="#00ff9c" stroke-width="1.2"/>
+        <ellipse cx="29" cy="27" rx="7" ry="9" fill="#c0392b"/>
+        <ellipse cx="51" cy="27" rx="7" ry="9" fill="#c0392b"/>
+        <path d="M34 52 Q40 56 46 52" stroke="#7f1d1d" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <circle cx="60" cy="20" r="3" fill="#00ff9c"><animate attributeName="opacity" values="1;0.2;1" dur="1.5s" repeatCount="indefinite"/></circle>
+      </svg>
+      <div>
+        <h4>Pentest Labs AI</h4>
+        <p>AI-Driven Security Research · BITS Pilani WILP</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer-copy">© 2025 Pentest Labs AI. Experimental research build.</div>
+</footer>
+
+<script>
+// ── FLOATING PACKETS CANVAS ──────────────────────────────────────────
+const canvas = document.getElementById('packetsCanvas');
+const ctx = canvas.getContext('2d');
+let W, H, packets = [];
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+
+function hexPacket() {
+  const bytes = [];
+  for (let i = 0; i < 6; i++) bytes.push(Math.floor(Math.random()*256).toString(16).padStart(2,'0'));
+  return bytes.join(' ');
+}
+for (let i = 0; i < 18; i++) {
+  packets.push({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    vx: (Math.random() - .5) * .6,
+    vy: (Math.random() - .5) * .6,
+    text: hexPacket(),
+    alpha: Math.random() * .4 + .1,
+    size: Math.random() * 3 + 9
+  });
+}
+function animPackets() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = '10px JetBrains Mono, monospace';
+  packets.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < -200) p.x = W + 100;
+    if (p.x > W + 200) p.x = -100;
+    if (p.y < -50) p.y = H + 50;
+    if (p.y > H + 50) p.y = -50;
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = '#00ff9c';
+    ctx.fillText(p.text, p.x, p.y);
+  });
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animPackets);
+}
+animPackets();
+
+// ── CONSOLE ANIMATION ─────────────────────────────────────────────────
+const lines = [
+  {t:'c-dim', v:'$ fuzzie --target "TP-Link Tapo C200" --mode auto'},
+  {t:'c-green', v:'[boss-agent] Initializing campaign...'},
+  {t:'c-cyan', v:'[gemini] Analyzing 802.11 attack surface'},
+  {t:'c-green', v:'[agent-1] Loading Scapy frame engine'},
+  {t:'c-dim', v:'[agent-1] Sending PROBE_REQ mutations... '},
+  {t:'c-dim', v:'[agent-1] frame #12 ok  frame #13 ok'},
+  {t:'c-dim', v:'[agent-1] frame #14 ok  frame #15 ok'},
+  {t:'c-yellow', v:'[agent-2] Starting EAPOL fuzz sequence'},
+  {t:'c-dim', v:'[agent-2] Mutating EAPOL-Key descriptor...'},
+  {t:'c-red', v:'[CRASH] frame #847 → unexpected disconnect!'},
+  {t:'c-yellow', v:'[report] Analyzing crash vector...'},
+  {t:'c-green', v:'[report] CVE match: potential DoS vector ✓'},
+  {t:'c-dim', v:'[report] Generating PDF report...'},
+];
+const out = document.getElementById('consoleOutput');
+let li = 0;
+function printLine() {
+  if (li >= lines.length) { li = 0; out.innerHTML = ''; }
+  const d = lines[li++];
+  const el = document.createElement('div');
+  el.className = `console-line ${d.t}`;
+  el.style.animationDelay = '0s';
+  el.textContent = d.v;
+  out.appendChild(el);
+  if (out.children.length > 12) out.removeChild(out.firstChild);
+  out.scrollTop = out.scrollHeight;
+  setTimeout(printLine, 700 + Math.random() * 600);
+}
+setTimeout(printLine, 1000);
+
+// ── SCROLL FADE-IN ────────────────────────────────────────────────────
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.12 });
+document.querySelectorAll('.fade-up').forEach(el => obs.observe(el));
+</script>
+</body>
+</html>
